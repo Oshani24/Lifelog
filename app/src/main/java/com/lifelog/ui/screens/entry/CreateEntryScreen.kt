@@ -31,6 +31,7 @@ import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.FileProvider
 import java.io.File
 import java.io.FileOutputStream
 import android.Manifest
@@ -102,6 +103,16 @@ fun CreateEntryScreen(
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
         onResult = { uri -> selectedImageUri = uri }
+    )
+
+    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture(),
+        onResult = { success ->
+            if (success) {
+                selectedImageUri = pendingCameraUri
+            }
+        }
     )
 
     val categories = listOf("Study", "Work", "Workout", "Event", "Travel", "Reflection", "Personal", "Other")
@@ -313,7 +324,16 @@ fun CreateEntryScreen(
                     Text("Photo")
                 }
                 OutlinedButton(
-                    onClick = { },
+                    onClick = {
+                        val photoFile = File(context.cacheDir, "camera_${System.currentTimeMillis()}.jpg")
+                        val uri = FileProvider.getUriForFile(
+                            context,
+                            "${context.packageName}.fileprovider",
+                            photoFile
+                        )
+                        pendingCameraUri = uri
+                        cameraLauncher.launch(uri)
+                    },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp),
                     contentPadding = PaddingValues(vertical = 12.dp)
